@@ -53,7 +53,7 @@ install.packages("devtools")
 
 # Install BioDataTools from GitHub
 devtools::install_github(
-  "MauriceBoedart/BioDataTools",
+  "MauriceBoedart/R-package-portfolio",
   build_vignettes = TRUE
 )
 ```
