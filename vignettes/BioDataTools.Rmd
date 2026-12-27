@@ -1,0 +1,418 @@
+---
+title: "Introduction to BioDataTools"
+author: "Maurice Boedart"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to BioDataTools}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  fig.align = "center"
+)
+```
+
+# Introduction
+
+BioDataTools is an R package developed to support the analysis
+and quality control of biological and experimental datasets.
+
+Biological data analysis often involves several preprocessing
+and exploratory analysis steps before more advanced statistical
+methods can be applied. These steps include identifying missing
+values, filtering variables, calculating descriptive statistics
+and visualizing data distributions.
+
+BioDataTools provides four reusable functions that support
+these tasks.
+
+| Function | Purpose |
+|:---------|:--------|
+| `check_missing()` | Identify and summarize missing values. |
+| `remove_low_variance()` | Remove numerical variables with low variance. |
+| `summarize_groups()` | Calculate descriptive statistics per experimental group. |
+| `plot_distribution()` | Visualize numerical data distributions. |
+
+The package was developed as part of the Data Science Workflows
+portfolio at Hogeschool Utrecht.
+
+# Installation and loading
+
+BioDataTools can be installed from its GitHub repository
+using the devtools package.
+
+```{r installation, eval=FALSE}
+# Install devtools if necessary
+install.packages("devtools")
+
+# Install BioDataTools from GitHub
+devtools::install_github(
+  "MauriceBoedart/BioDataTools",
+  build_vignettes = TRUE
+)
+```
+
+After installation, load the package using:
+
+```{r load-package}
+library(BioDataTools)
+```
+
+# Example biological dataset
+
+To demonstrate the functionality of BioDataTools, a simulated
+gene expression dataset is generated.
+
+The dataset contains 100 samples divided into two experimental
+groups: Control and Treatment.
+
+Four numerical variables represent simulated gene expression
+measurements:
+
+- Gene_A: different expression distributions between groups.
+- Gene_B: constant expression across all samples.
+- Gene_C: expression measurements with low variance.
+- Gene_D: expression measurements with missing values.
+
+The dataset is simulated for demonstration purposes and does
+not represent actual biological experimental results.
+
+```{r example-dataset}
+# Set a seed for reproducibility
+set.seed(42)
+
+# Generate a simulated biological dataset
+biological_data <- data.frame(
+  Sample = paste0("S", 1:100),
+
+  Group = rep(
+    c("Control", "Treatment"),
+    each = 50
+  ),
+
+  Gene_A = c(
+    rnorm(50, mean = 12, sd = 2),
+    rnorm(50, mean = 20, sd = 3)
+  ),
+
+  Gene_B = rep(5, 100),
+
+  Gene_C = rnorm(
+    100,
+    mean = 10,
+    sd = 0.05
+  ),
+
+  Gene_D = rnorm(
+    100,
+    mean = 15,
+    sd = 2
+  )
+)
+
+# Introduce missing values
+biological_data$Gene_D[
+  c(5, 15, 25, 55, 75)
+] <- NA
+
+# Display the first six observations
+head(biological_data)
+```
+
+# Missing value assessment
+
+Missing values frequently occur in biological datasets due to
+technical limitations, unsuccessful measurements or incomplete
+sample information.
+
+The `check_missing()` function provides an overview of missing
+values for each variable without modifying the original dataset.
+
+```{r missing-value-assessment}
+missing_summary <- check_missing(
+  biological_data
+)
+
+knitr::kable(
+  missing_summary,
+  digits = 2,
+  caption = "Missing value assessment of the simulated dataset."
+)
+```
+
+The output includes the total number of observations, the
+number of missing and non-missing values, and the percentage
+of missing values for each variable.
+
+Gene_D contains five missing observations, corresponding to
+5% of its measurements.
+
+The function identifies missing values but does not remove
+or impute them. Decisions regarding missing data should depend
+on the experimental design and the intended statistical analysis.
+
+# Low-variance filtering
+
+Variables with little or no variation may provide limited
+information for certain statistical and machine learning
+applications.
+
+The `remove_low_variance()` function removes numerical
+variables with a variance equal to or below a specified
+threshold.
+
+First, the variance of each gene is calculated.
+
+```{r calculate-variance}
+gene_variances <- sapply(
+  biological_data[, c(
+    "Gene_A",
+    "Gene_B",
+    "Gene_C",
+    "Gene_D"
+  )],
+  stats::var,
+  na.rm = TRUE
+)
+
+gene_variances
+```
+
+Gene_B has a variance of zero because its expression value
+is constant across all samples.
+
+Gene_C has a low variance because its values were simulated
+using a small standard deviation.
+
+## Removing constant variables
+
+```{r remove-constant-variables}
+constant_filtered_data <- remove_low_variance(
+  biological_data
+)
+
+names(constant_filtered_data)
+```
+
+With the default threshold of zero, Gene_B is removed.
+
+## Removing low-variance variables
+
+A higher threshold can be specified to remove variables
+with a small but non-zero variance.
+
+```{r remove-low-variance}
+filtered_data <- remove_low_variance(
+  biological_data,
+  threshold = 0.1
+)
+
+names(filtered_data)
+```
+
+With this threshold, both Gene_B and Gene_C are removed.
+
+The non-numerical Sample and Group columns are retained.
+
+The variance threshold should be selected carefully because
+variance depends on the measurement scale. A low variance
+does not necessarily indicate that a variable is biologically
+irrelevant.
+
+# Group-based descriptive statistics
+
+Descriptive statistics provide an initial overview of
+experimental measurements and differences between groups.
+
+The `summarize_groups()` function calculates descriptive
+statistics for a selected numerical variable within each
+experimental group.
+
+```{r summarize-gene-a}
+gene_a_summary <- summarize_groups(
+  filtered_data,
+  group = "Group",
+  variable = "Gene_A"
+)
+
+knitr::kable(
+  gene_a_summary,
+  digits = 2,
+  caption = "Descriptive statistics for Gene_A per experimental group."
+)
+```
+
+The output contains the number of non-missing observations,
+mean, median, standard deviation, minimum and maximum
+for each group.
+
+The Treatment group has a higher mean expression than the
+Control group because of the selected simulation parameters.
+
+The function can also summarize variables containing missing
+values.
+
+```{r summarize-gene-d}
+gene_d_summary <- summarize_groups(
+  filtered_data,
+  group = "Group",
+  variable = "Gene_D"
+)
+
+knitr::kable(
+  gene_d_summary,
+  digits = 2,
+  caption = "Descriptive statistics for Gene_D per experimental group."
+)
+```
+
+Missing observations are excluded from the calculations.
+Consequently, the number of available observations may differ
+between experimental groups.
+
+# Data visualization
+
+Visualizing numerical distributions is an important part of
+exploratory data analysis.
+
+The `plot_distribution()` function provides three visualization
+methods: histograms, density plots and boxplots.
+
+## Histogram
+
+A histogram displays the frequency distribution of a numerical
+variable.
+
+```{r histogram, fig.cap="Histogram of simulated Gene_A expression."}
+plot_distribution(
+  filtered_data,
+  variable = "Gene_A",
+  type = "histogram",
+  bins = 15
+)
+```
+
+The histogram provides an overview of the expression
+distribution across all samples.
+
+## Density plot
+
+A density plot provides a smoothed estimate of the distribution
+of numerical observations.
+
+By specifying a grouping variable, distributions can be
+compared between experimental groups.
+
+```{r density-plot, fig.cap="Estimated Gene_A expression distributions per experimental group."}
+plot_distribution(
+  filtered_data,
+  variable = "Gene_A",
+  group = "Group",
+  type = "density"
+)
+```
+
+The density plot illustrates the difference between the
+simulated expression distributions of the Control and
+Treatment groups.
+
+## Boxplot
+
+A boxplot summarizes the median, interquartile range and
+spread of numerical observations. It also identifies
+observations beyond the whiskers.
+
+```{r boxplot, fig.cap="Boxplot of simulated Gene_A expression per experimental group."}
+plot_distribution(
+  filtered_data,
+  variable = "Gene_A",
+  group = "Group",
+  type = "boxplot"
+)
+```
+
+The boxplot allows a direct visual comparison of expression
+levels and variability between the experimental groups.
+
+## Customizing visualizations
+
+The `plot_distribution()` function returns a ggplot object.
+Therefore, the generated visualizations can be customized
+using additional ggplot2 functions.
+
+```{r customized-plot, fig.cap="Customized Gene_A expression boxplot."}
+plot_distribution(
+  filtered_data,
+  variable = "Gene_A",
+  group = "Group",
+  type = "boxplot"
+) +
+  ggplot2::labs(
+    title = "Gene A expression by experimental group",
+    x = "Experimental group",
+    y = "Simulated expression (arbitrary units)"
+  ) +
+  ggplot2::theme_classic()
+```
+
+# Function documentation
+
+Additional information about the individual functions,
+including their arguments, return values and examples,
+can be accessed through the R help system.
+
+```{r function-documentation, eval=FALSE}
+?check_missing
+?remove_low_variance
+?summarize_groups
+?plot_distribution
+```
+
+# Limitations
+
+BioDataTools is designed for exploratory analysis of
+conventional data frames containing biological and
+experimental measurements.
+
+Several limitations should be considered:
+
+- Missing values are identified but not imputed.
+- Variance filtering depends on the measurement scale.
+- Numerical metadata may also be affected by variance filtering.
+- Descriptive statistics do not establish statistical significance.
+- Visual differences between experimental groups do not
+  demonstrate biological significance.
+- The package does not perform normalization or differential
+  gene expression analysis.
+
+These limitations should be considered when applying the
+package to real biological datasets.
+
+# Conclusion
+
+BioDataTools provides a collection of reusable functions
+for initial quality control, data preprocessing, descriptive
+statistics and visualization.
+
+The package demonstrates how commonly used data analysis
+operations can be combined into a reproducible workflow
+for biological and experimental datasets.
+
+By integrating these operations into an R package, the
+functions can be documented, distributed and reused across
+different research projects.
+
+# Session information
+
+The following session information documents the software
+environment used to generate this vignette.
+
+```{r session-information}
+sessionInfo()
+```

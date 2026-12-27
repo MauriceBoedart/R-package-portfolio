@@ -1,0 +1,25 @@
+Package: BioDataTools
+Title: Tools for Biological Data Analysis and Quality Control
+Version: 0.0.0.9000
+Authors@R:
+    person("Maurice", "Boedart",
+           email = "mauriceboedart@outlook.com",
+           role = c("aut", "cre"))
+Description: Provides accessible and reusable functions for the analysis
+    and quality control of biological and experimental datasets.
+    The package supports the identification of missing values,
+    removal of low-variance variables, calculation of descriptive
+    statistics across experimental groups, and visualization of
+    numerical data distributions. It aims to support reproducible
+    data analysis workflows in the life sciences.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Imports: 
+    ggplot2,
+    rlang
+Suggests: 
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
