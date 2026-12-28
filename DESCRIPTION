@@ -3,7 +3,7 @@ Title: Tools for Biological Data Analysis and Quality Control
 Version: 0.1.0
 Authors@R:
     person("Maurice", "Boedart",
-           email = "mauriceboedart@outlook.com",
+           email = "maurice.boedart@student.hu.nl",
            role = c("aut", "cre"))
 Description: Provides accessible and reusable functions for the analysis
     and quality control of biological and experimental datasets.
